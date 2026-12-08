@@ -1,0 +1,59 @@
+name: Test and promote
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s test -v
+      - name: Save tested Python file
+        uses: actions/upload-artifact@v4
+        with:
+          name: tested-python-file
+          path: src/calculator.py
+          if-no-files-found: error
+
+  deploy-dev:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: test
+    runs-on: ubuntu-latest
+    environment: dev
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: tested-python-file
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Simulate dev deployment
+        run: |
+          echo "Simulating deployment to dev; no external service is changed."
+          python calculator.py
+
+  deploy-prod:
+    needs: deploy-dev
+    runs-on: ubuntu-latest
+    environment: prod
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: tested-python-file
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Simulate prod deployment
+        run: |
+          echo "Simulating deployment to prod; no external service is changed."
+          python calculator.py
