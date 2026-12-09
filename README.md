@@ -23,6 +23,72 @@ python -m unittest discover -s test -v
 python src\calculator.py
 ```
 
+## Ruff pre-commit hook
+
+[`.pre-commit-config.yaml`](.pre-commit-config.yaml) runs Ruff before every
+commit. `ruff check --fix` applies safe lint fixes, then `ruff format` formats
+the code. Rules are configured in [`pyproject.toml`](pyproject.toml).
+
+Install the hook once per clone:
+
+```powershell
+python -m pip install pre-commit
+python -m pre_commit install
+```
+
+[`examples/needs_fixing.py`](examples/needs_fixing.py) intentionally fails
+Ruff. To see the hook block a commit:
+
+```powershell
+git add .pre-commit-config.yaml pyproject.toml examples/needs_fixing.py
+git commit -m "Try Ruff pre-commit hook"
+```
+
+The hook automatically fixes the safe issues and stops the commit. Review the
+changes, fix the remaining issues manually, then stage and commit again.
+
+| Rule | Problem | Fix |
+| --- | --- | --- |
+| E401, I001, F401 | Unused imports on one line | Ruff removes `sys` and `os` |
+| UP035, UP006 | Deprecated `typing.List` | Ruff uses built-in `list[str]` |
+| F541 | f-string has no placeholders | Ruff uses `"no value"` |
+| B006 | Shared mutable default list | Default to `None`, then create `[]` |
+| E722 | Bare `except` hides all errors | Catch expected exceptions only |
+| E711 | `== None` comparison | Use `is None` |
+
+Fix the manual issues like this:
+
+```python
+def add_item(item, items=None):
+    if items is None:
+        items = []
+    items.append(item)
+    return items
+
+
+def load_settings(path) -> list[str]:
+    try:
+        with open(path) as file:
+            return json.load(file)
+    except (FileNotFoundError, json.JSONDecodeError):
+        return []
+
+
+def describe(value):
+    if value is None:
+        return "no value"
+    return "value: " + str(value)
+```
+
+Run the hooks without committing using:
+
+```powershell
+python -m pre_commit run --all-files
+```
+
+Avoid bypassing the hook with `git commit --no-verify`, or silencing a rule
+with `# noqa`, unless you have checked that the code is correct.
+
 ## Set up the demo on GitHub
 
 1. Create a GitHub repository, put these files on its `main` branch, and push it.
