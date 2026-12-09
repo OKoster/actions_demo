@@ -44,41 +44,24 @@ git add .pre-commit-config.yaml pyproject.toml examples/needs_fixing.py
 git commit -m "Try Ruff pre-commit hook"
 ```
 
-The hook automatically fixes the safe issues and stops the commit. Review the
-changes, fix the remaining issues manually, then stage and commit again.
+The hook fixes the file automatically and stops the commit, so you can review
+the changes first. No manual or unsafe fixes are needed.
 
-| Rule | Problem | Fix |
+| Check | Problem | Automatic fix |
 | --- | --- | --- |
-| E401, I001, F401 | Unused imports on one line | Ruff removes `sys` and `os` |
-| UP035, UP006 | Deprecated `typing.List` | Ruff uses built-in `list[str]` |
-| F541 | f-string has no placeholders | Ruff uses `"no value"` |
-| B006 | Shared mutable default list | Default to `None`, then create `[]` |
-| E722 | Bare `except` hides all errors | Catch expected exceptions only |
-| E711 | `== None` comparison | Use `is None` |
+| E401, I001, F401 | Unused imports on one line | Ruff removes `sys`, `os` and `json` |
+| F541 | f-string has no placeholders | Ruff uses `"Hello, "` |
+| `ruff format` | Inconsistent spaces and quotes | Ruff formats the code |
 
-Fix the manual issues like this:
+Review, stage and commit the fixed file:
 
-```python
-def add_item(item, items=None):
-    if items is None:
-        items = []
-    items.append(item)
-    return items
-
-
-def load_settings(path) -> list[str]:
-    try:
-        with open(path) as file:
-            return json.load(file)
-    except (FileNotFoundError, json.JSONDecodeError):
-        return []
-
-
-def describe(value):
-    if value is None:
-        return "no value"
-    return "value: " + str(value)
+```powershell
+git diff examples/needs_fixing.py
+git add examples/needs_fixing.py
+git commit -m "Try Ruff pre-commit hook"
 ```
+
+The second commit passes because the file has been fixed.
 
 Run the hooks without committing using:
 
